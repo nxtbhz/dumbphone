@@ -64,6 +64,19 @@ class HomeViewModel @Inject constructor(
         }
 
         val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val packageManager = context.packageManager
+
+        // Get all launchable apps
+        val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val launchableActivities = packageManager.queryIntentActivities(mainIntent, 0)
+
+        // Create a set of package names for launchable apps, excluding our launcher
+        val launchablePackages = launchableActivities.mapNotNull { it.activityInfo?.packageName }
+            .filter { it != context.packageName }
+            .toSet()
+
         val cal = Calendar.getInstance()
         cal.set(Calendar.HOUR_OF_DAY, 0)
         cal.set(Calendar.MINUTE, 0)
@@ -72,8 +85,9 @@ class HomeViewModel @Inject constructor(
         val stats = usageStatsManager.queryAndAggregateUsageStats(cal.timeInMillis, System.currentTimeMillis())
         var totalTime = 0L
         for (stat in stats.values) {
-            // Filter out system idle or very short background processes
-            if (stat.totalTimeInForeground > 60000) { 
+            // Only aggregate if it's a launchable app (filters out system ui, background services, etc)
+            // and filter out very short interactions
+            if (launchablePackages.contains(stat.packageName) && stat.totalTimeInForeground > 60000) {
                 totalTime += stat.totalTimeInForeground
             }
         }
@@ -82,11 +96,20 @@ class HomeViewModel @Inject constructor(
 
     fun hasUsageStatsPermission(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val mode = appOps.unsafeCheckOpNoThrow(
-            AppOpsManager.OPSTR_GET_USAGE_STATS,
-            Process.myUid(),
-            context.packageName
-        )
+        val mode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                Process.myUid(),
+                context.packageName
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            appOps.checkOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                Process.myUid(),
+                context.packageName
+            )
+        }
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
