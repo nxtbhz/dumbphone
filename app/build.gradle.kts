@@ -5,6 +5,27 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+val releaseKeystorePath = providers.environmentVariable("DUMBPHONE_KEYSTORE_PATH").orNull
+val releaseKeystorePassword = providers.environmentVariable("DUMBPHONE_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("DUMBPHONE_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("DUMBPHONE_KEY_PASSWORD").orNull
+val hasReleaseSigning = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
+val hasPartialReleaseSigning = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).any { !it.isNullOrBlank() } && !hasReleaseSigning
+
+if (hasPartialReleaseSigning) {
+    throw GradleException("Release signing requires all four DUMBPHONE_KEY* environment variables")
+}
+
 android {
     namespace = "com.dumbphone.launcher"
     compileSdk = 35
@@ -22,14 +43,30 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(checkNotNull(releaseKeystorePath))
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
     compileOptions {
@@ -50,6 +87,13 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = false
+    }
+}
+
+kotlin {
+    jvmToolchain(17)
 }
 
 dependencies {
@@ -61,6 +105,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     
     // Hilt
     implementation("com.google.dagger:hilt-android:2.51.1")

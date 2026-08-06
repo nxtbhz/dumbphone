@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import com.dumbphone.launcher.data.local.SettingsRepository
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -24,14 +25,14 @@ class MinimalistApp : Application() {
         super.onCreate()
         
         val filter = IntentFilter(Intent.ACTION_USER_PRESENT)
-        registerReceiver(object : BroadcastReceiver() {
+        ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_USER_PRESENT) {
                     applicationScope.launch {
-                        settingsRepository.incrementUnlocks()
+                        settingsRepository.incrementObservedUnlocks()
                     }
                 }
             }
-        }, filter)
+        }, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 }

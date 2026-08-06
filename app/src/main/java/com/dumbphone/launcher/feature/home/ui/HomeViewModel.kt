@@ -1,98 +1,131 @@
 package com.dumbphone.launcher.feature.home.ui
 
-import android.app.AppOpsManager
-import android.app.usage.UsageStatsManager
-import android.content.Context
-import android.content.Intent
-import android.os.Process
-import android.provider.Settings
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dumbphone.launcher.data.device.UsageMetricsRepository
+import com.dumbphone.launcher.data.device.UsageMetricsResult
+import com.dumbphone.launcher.data.local.LauncherSettings
 import com.dumbphone.launcher.data.local.SettingsRepository
+import com.dumbphone.launcher.data.local.SettingsState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.Calendar
-import javax.inject.Inject
+
+sealed interface UsageUiState {
+    data object Loading : UsageUiState
+    data object PermissionRequired : UsageUiState
+    data object Unsupported : UsageUiState
+    data object Error : UsageUiState
+    data class Available(val screenMinutes: Long, val unlocks: Int) : UsageUiState
+}
+
+data class HomeUiState(
+    val themeMode: Int = 0,
+    val goals: List<String> = emptyList(),
+    val observedUnlocks: Int = 0,
+    val settingsAvailable: Boolean = false,
+    val usage: UsageUiState = UsageUiState.Loading
+)
+
+enum class HomeMessage {
+    SettingsWriteFailed
+}
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val usageMetricsRepository: UsageMetricsRepository
 ) : ViewModel() {
+    private val usageState = MutableStateFlow<UsageUiState>(UsageUiState.Loading)
+    private val _events = Channel<HomeMessage>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+    private var refreshJob: Job? = null
+    private var lastSuccessfulRefresh = 0L
+    private var lastSuccessfulEpochDay: Long? = null
 
-    val themeMode: StateFlow<Int> = settingsRepository.themeMode.stateIn(
+    val uiState: StateFlow<HomeUiState> = combine(
+        settingsRepository.settings,
+        usageState
+    ) { settingsState, usage ->
+        val settings = (settingsState as? SettingsState.Ready)?.value ?: LauncherSettings()
+        HomeUiState(
+            themeMode = settings.themeMode,
+            goals = settings.goals,
+            observedUnlocks = settings.observedUnlocksToday,
+            settingsAvailable = settingsState is SettingsState.Ready,
+            usage = usage
+        )
+    }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = 0
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = HomeUiState()
     )
-
-    val unlocksToday: StateFlow<Int> = settingsRepository.unlocksToday.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = 0
-    )
-
-    val goals: StateFlow<String> = settingsRepository.goals.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = ""
-    )
-
-    private val _screenTimeMinutes = MutableStateFlow<Long?>(null)
-    val screenTimeMinutes: StateFlow<Long?> = _screenTimeMinutes
 
     fun cycleTheme() {
+        if (!uiState.value.settingsAvailable) return
         viewModelScope.launch {
-            val nextTheme = (themeMode.value + 1) % 3
-            settingsRepository.setThemeMode(nextTheme)
+            val nextTheme = (uiState.value.themeMode + 1) % 3
+            if (settingsRepository.setThemeMode(nextTheme).isFailure) notifyWriteFailure()
         }
     }
 
-    fun saveGoals(newGoals: String) {
+    fun saveGoals(newGoals: List<String>) {
+        if (!uiState.value.settingsAvailable) return
         viewModelScope.launch {
-            settingsRepository.updateGoals(newGoals)
+            if (settingsRepository.updateGoals(newGoals).isFailure) notifyWriteFailure()
         }
     }
 
-    fun refreshScreenTime(context: Context) {
-        if (!hasUsageStatsPermission(context)) {
-            _screenTimeMinutes.value = null
+    fun retrySettings() {
+        settingsRepository.retryRead()
+    }
+
+    fun refreshUsageMetrics(force: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        val today = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+        if (!force && usageState.value is UsageUiState.Available &&
+            now - lastSuccessfulRefresh < MIN_REFRESH_INTERVAL_MILLIS &&
+            lastSuccessfulEpochDay == today
+        ) {
             return
         }
 
-        val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        val cal = Calendar.getInstance()
-        cal.set(Calendar.HOUR_OF_DAY, 0)
-        cal.set(Calendar.MINUTE, 0)
-        cal.set(Calendar.SECOND, 0)
-        
-        val stats = usageStatsManager.queryAndAggregateUsageStats(cal.timeInMillis, System.currentTimeMillis())
-        var totalTime = 0L
-        for (stat in stats.values) {
-            // Filter out system idle or very short background processes
-            if (stat.totalTimeInForeground > 60000) { 
-                totalTime += stat.totalTimeInForeground
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            settingsRepository.normalizeObservedUnlockDay()
+            usageState.value = UsageUiState.Loading
+            usageState.value = when (val result = usageMetricsRepository.loadToday()) {
+                is UsageMetricsResult.Available -> {
+                    lastSuccessfulRefresh = SystemClock.elapsedRealtime()
+                    lastSuccessfulEpochDay = today
+                    UsageUiState.Available(
+                        screenMinutes = result.metrics.interactiveMillis / 60_000L,
+                        unlocks = result.metrics.unlocks
+                    )
+                }
+                UsageMetricsResult.PermissionRequired -> UsageUiState.PermissionRequired
+                UsageMetricsResult.Unsupported -> UsageUiState.Unsupported
+                is UsageMetricsResult.Error -> UsageUiState.Error
             }
         }
-        _screenTimeMinutes.value = totalTime / 60000 // Convert ms to minutes
     }
 
-    fun hasUsageStatsPermission(context: Context): Boolean {
-        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val mode = appOps.unsafeCheckOpNoThrow(
-            AppOpsManager.OPSTR_GET_USAGE_STATS,
-            Process.myUid(),
-            context.packageName
-        )
-        return mode == AppOpsManager.MODE_ALLOWED
+    private suspend fun notifyWriteFailure() {
+        _events.send(HomeMessage.SettingsWriteFailed)
     }
 
-    fun requestUsageStatsPermission(context: Context) {
-        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        })
+    private companion object {
+        const val MIN_REFRESH_INTERVAL_MILLIS = 60_000L
     }
 }

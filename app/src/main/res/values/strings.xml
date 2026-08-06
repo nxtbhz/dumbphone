@@ -1,4 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Dumbphone</string>
+
+    <string name="search_apps">Search apps</string>
+    <string name="paused_app_label">%1$s (Paused)</string>
+    <string name="pause_app">Add pause</string>
+    <string name="remove_pause">Remove pause</string>
+    <string name="clear_search">Clear</string>
+    <string name="app_catalog_error">Apps could not be loaded.</string>
+    <string name="settings_error">Settings are temporarily unavailable.</string>
+    <string name="retry">Retry</string>
+    <string name="no_apps_installed">No launchable apps were found.</string>
+    <string name="no_search_results">No apps match this search.</string>
+    <string name="app_launch_failed">Could not open %1$s.</string>
+    <string name="app_not_available">%1$s is no longer available.</string>
+    <string name="setting_update_failed">The change could not be saved.</string>
+
+    <string name="goals_title">Your three goals</string>
+    <string name="goal_number">Goal %1$d</string>
+    <string name="set_goals">Set your three goals…</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="theme_system">System</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_hint">Theme: %1$s — tap the clock to change</string>
+
+    <string name="breathe">Pause and breathe</string>
+    <plurals name="seconds_remaining">
+        <item quantity="one">%d second remaining</item>
+        <item quantity="other">%d seconds remaining</item>
+    </plurals>
+    <string name="mindful_question">Do you really need to open %1$s right now?</string>
+    <string name="mindful_no">No, get me out of here</string>
+    <string name="mindful_yes">Yes, continue to %1$s</string>
+
+    <string name="screen_active_time">screen active</string>
+    <string name="usage_loading">Updating today’s metrics…</string>
+    <string name="usage_unavailable">Today’s metrics are temporarily unavailable.</string>
+    <string name="usage_unsupported">Reliable screen metrics require Android 9 or newer.</string>
+    <string name="enable_screen_metrics">Enable screen metrics</string>
+    <string name="usage_permission_title">Allow local screen metrics?</string>
+    <string name="usage_permission_explanation">Dumbphone can read Android usage events to calculate today’s active-screen time and unlock count. The data stays on this device, is not backed up, and is never sent anywhere.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="try_again">Try again</string>
+    <string name="duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="duration_minutes">%1$dm</string>
+    <string name="metrics_summary">%1$s %2$s • %3$s</string>
+    <string name="observed_unlocks_note">observed while Dumbphone was running</string>
+    <plurals name="unlocks">
+        <item quantity="one">%d unlock</item>
+        <item quantity="other">%d unlocks</item>
+    </plurals>
 </resources>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dumbphone</string>
+
+    <string name="search_apps">Buscar apps</string>
+    <string name="paused_app_label">%1$s (Com pausa)</string>
+    <string name="pause_app">Adicionar pausa</string>
+    <string name="remove_pause">Remover pausa</string>
+    <string name="clear_search">Limpar</string>
+    <string name="app_catalog_error">Não foi possível carregar os apps.</string>
+    <string name="settings_error">As configurações estão temporariamente indisponíveis.</string>
+    <string name="retry">Tentar novamente</string>
+    <string name="no_apps_installed">Nenhum app disponível foi encontrado.</string>
+    <string name="no_search_results">Nenhum app corresponde à busca.</string>
+    <string name="app_launch_failed">Não foi possível abrir %1$s.</string>
+    <string name="app_not_available">%1$s não está mais disponível.</string>
+    <string name="setting_update_failed">Não foi possível salvar a alteração.</string>
+
+    <string name="goals_title">Seus três objetivos</string>
+    <string name="goal_number">Objetivo %1$d</string>
+    <string name="set_goals">Defina seus três objetivos…</string>
+    <string name="save">Salvar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_hint">Tema: %1$s — toque no relógio para mudar</string>
+
+    <string name="breathe">Faça uma pausa e respire</string>
+    <plurals name="seconds_remaining">
+        <item quantity="one">Falta %d segundo</item>
+        <item quantity="many">Faltam %d segundos</item>
+        <item quantity="other">Faltam %d segundos</item>
+    </plurals>
+    <string name="mindful_question">Você realmente precisa abrir %1$s agora?</string>
+    <string name="mindful_no">Não, quero sair daqui</string>
+    <string name="mindful_yes">Sim, continuar para %1$s</string>
+
+    <string name="screen_active_time">de tela ativa</string>
+    <string name="usage_loading">Atualizando as métricas de hoje…</string>
+    <string name="usage_unavailable">As métricas de hoje estão temporariamente indisponíveis.</string>
+    <string name="usage_unsupported">Métricas confiáveis de tela exigem Android 9 ou superior.</string>
+    <string name="enable_screen_metrics">Ativar métricas de tela</string>
+    <string name="usage_permission_title">Permitir métricas locais de tela?</string>
+    <string name="usage_permission_explanation">O Dumbphone pode ler eventos de uso do Android para calcular o tempo de tela ativa e os desbloqueios de hoje. Os dados ficam neste aparelho, não entram no backup e nunca são enviados.</string>
+    <string name="open_settings">Abrir configurações</string>
+    <string name="try_again">Tentar novamente</string>
+    <string name="duration_hours_minutes">%1$dh %2$dmin</string>
+    <string name="duration_minutes">%1$dmin</string>
+    <string name="metrics_summary">%1$s %2$s • %3$s</string>
+    <string name="observed_unlocks_note">observados enquanto o Dumbphone estava ativo</string>
+    <plurals name="unlocks">
+        <item quantity="one">%d desbloqueio</item>
+        <item quantity="many">%d desbloqueios</item>
+        <item quantity="other">%d desbloqueios</item>
+    </plurals>
+</resources>

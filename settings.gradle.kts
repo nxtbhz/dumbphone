@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Dumbphone"
 include(":app")
+include(":benchmark")

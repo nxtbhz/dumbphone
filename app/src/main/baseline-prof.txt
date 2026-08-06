@@ -1,0 +1,6 @@
+HSPLcom/dumbphone/launcher/MinimalistApp;->onCreate()V
+HSPLcom/dumbphone/launcher/feature/home/ui/HomeActivity;-><init>()V
+HSPLcom/dumbphone/launcher/feature/home/ui/HomeActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/dumbphone/launcher/feature/home/ui/HomeActivity;->onResume()V
+HSPLcom/dumbphone/launcher/feature/home/ui/HomeViewModel;-><init>(Lcom/dumbphone/launcher/data/local/SettingsRepository;Lcom/dumbphone/launcher/data/device/UsageMetricsRepository;)V
+HSPLcom/dumbphone/launcher/data/device/DeviceAppRepository;->refreshApps()V

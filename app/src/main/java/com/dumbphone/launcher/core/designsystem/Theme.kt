@@ -30,16 +30,21 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun MinimalistTheme(
-    themeMode: Int = 0, // 0 = System, 1 = Dark, 2 = Light
-    content: @Composable () -> Unit
-) {
+fun isMinimalistDarkTheme(themeMode: Int): Boolean {
     val isSystemDark = isSystemInDarkTheme()
-    val useDarkTheme = when (themeMode) {
+    return when (themeMode) {
         1 -> true
         2 -> false
         else -> isSystemDark
     }
+}
+
+@Composable
+fun MinimalistTheme(
+    themeMode: Int = 0,
+    content: @Composable () -> Unit
+) {
+    val useDarkTheme = isMinimalistDarkTheme(themeMode)
 
     val colorScheme = if (useDarkTheme) {
         DarkColorScheme
